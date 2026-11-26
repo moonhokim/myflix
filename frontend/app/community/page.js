@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '../components/LanguageProvider';
 import Login, { getToken } from '../components/Login';
+import { peek, remember, usePersistedState, useScrollRestore } from '../page-memory';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 const KINDS = { notice: '공지', free: '자유글', request: '요청글', review: '감상평', link: '시청 링크' };
@@ -13,11 +14,12 @@ export default function Community() {
   const { t } = useLanguage();
   const [token, setToken] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
-  const [tab, setTab] = useState('all');
-  const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [tab, setTab] = usePersistedState('community:tab', 'all');
+  const [items, setItems] = usePersistedState('community:items', []);
+  const [page, setPage] = usePersistedState('community:page', 1);
+  const [hasMore, setHasMore] = usePersistedState('community:hasMore', false);
   const [loading, setLoading] = useState(false);
+  useScrollRestore('community', !loading);
   const [message, setMessage] = useState('');
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
@@ -59,8 +61,12 @@ export default function Community() {
 
   useEffect(() => {
     let active = true;
+    // Coming back (browser back) with the same tab and a recent list: keep what was on screen.
+    const loadedToken = peek('community:loadedToken', '');
+    const restored = peek('community:loadedTab', null) === tab && Date.now() - peek('community:loadedAt', 0) < 5 * 60 * 1000 && (token === loadedToken || (!token && Boolean(loadedToken)));
+    if (restored) return undefined;
     setLoading(true); setMessage(''); setItems([]); setPage(1);
-    fetchPage(1).then((r) => { if (active) { setItems(r.items); setHasMore(r.more); } })
+    fetchPage(1).then((r) => { if (active) { setItems(r.items); setHasMore(r.more); remember('community:loadedTab', tab); remember('community:loadedAt', Date.now()); remember('community:loadedToken', token); } })
       .catch((e) => { if (active) setMessage(e.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };

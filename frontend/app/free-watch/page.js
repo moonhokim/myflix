@@ -3,15 +3,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '../components/LanguageProvider';
+import { peek, usePersistedState, useScrollRestore } from '../page-memory';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 function Ranking({ title, type, locale }) {
   const { t } = useLanguage();
-  const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
-  const [nextPage, setNextPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const k = `free-watch:${type}:${locale}`;
+  const [items, setItems] = usePersistedState(`${k}:items`, []);
+  const [page, setPage] = usePersistedState(`${k}:page`, 1);
+  const [nextPage, setNextPage] = usePersistedState(`${k}:next`, 1);
+  const [loading, setLoading] = useState(() => !peek(`${k}:items`, []).length);
+  useScrollRestore(`free-watch:${type}`, !loading);
   const [error, setError] = useState(false);
 
   useEffect(() => {

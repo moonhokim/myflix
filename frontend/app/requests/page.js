@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '../components/LanguageProvider';
+import { usePersistedState, useScrollRestore } from '../page-memory';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -10,13 +11,16 @@ export default function Requests() { const { locale, t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState('movie');
+  const [title, setTitle] = usePersistedState('requests:title', '');
+  const [type, setType] = usePersistedState('requests:type', 'movie');
   const [resultLanguage, setLanguage] = useState(null);
   const language = resultLanguage || locale;
-  useEffect(() => { setLanguage(null); clearResults(); }, [locale]);
-  const [results, setResults] = useState([]);
-  const [searched, setSearched] = useState(false);
+  const [results, setResults] = usePersistedState('requests:results', []);
+  const [searched, setSearched] = usePersistedState('requests:searched', false);
+  const localeSeen = useRef(locale);
+  // Language changes clear old results; remounting (browser back) keeps them.
+  useEffect(() => { if (localeSeen.current === locale) return; localeSeen.current = locale; setLanguage(null); clearResults(); }, [locale]);
+  useScrollRestore('requests', true);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(null);
   const [message, setMessage] = useState('');
