@@ -42,7 +42,7 @@ Supabase SQL Editor에서 [supabase/schema.sql](./supabase/schema.sql)을 순서
 
 ## 환경변수
 
-각 폴더의 `.env.local.example`을 복사해 사용합니다. Service Role Key, TMDB, Notion, Gmail 비밀값은 절대 `NEXT_PUBLIC_` 변수로 만들지 않습니다. Notion과 Gmail은 콘텐츠 DB 저장 성공 후 best-effort로 동기화·발송되며, 실패해도 등록 자체는 유지되고 `integration_logs`에 기록됩니다.
+각 폴더의 `.env.local.example`을 복사해 사용합니다. Service Role Key, TMDB, Notion 비밀값은 절대 `NEXT_PUBLIC_` 변수로 만들지 않습니다. Notion은 콘텐츠 DB 저장 성공 후 best-effort로 동기화되며, 실패해도 등록 자체는 유지되고 `integration_logs`에 기록됩니다.
 
 ## API
 
@@ -68,14 +68,13 @@ Supabase SQL Editor에서 [supabase/schema.sql](./supabase/schema.sql)을 순서
 1. Supabase 프로젝트의 SQL Editor에서 `supabase/schema.sql`을 실행합니다. 백엔드 `.env.local`에 프로젝트 URL과 서버 전용 Service Role Key를 입력합니다. 기존 DB에도 이 SQL을 다시 실행해 로그 테이블의 RLS를 적용하세요. 관리자 등록은 Supabase Auth 사용자와 `profiles`의 해당 사용자 행에 `is_admin = true`가 필요합니다.
 2. 백엔드 폴더에서 `node src/seed.js seed`를 실행하면 `src/data.js`의 샘플 12개를 기존 작품을 덮어쓰지 않고 적재합니다.
 3. 노션 프로젝트 페이지 안에 데이터베이스를 만들고 통합 연결을 허용합니다. 데이터베이스 속성은 `Name`(제목), `TMDB ID`(숫자), `Type`(텍스트), `연도`(숫자), `장르`·`감독`·`배우`(텍스트)로 생성하고 `NOTION_API_KEY`, `NOTION_DATABASE_ID`를 설정합니다. `node src/seed.js notion`으로 기존 Supabase 목록을 반영합니다. 같은 TMDB ID는 갱신하며 중복된 노션 행은 수동 정리가 필요합니다.
-4. Gmail API가 활성화된 Google Cloud OAuth 클라이언트와 Gmail 발송 권한(`https://www.googleapis.com/auth/gmail.send`)의 refresh token을 발급해 `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_RECEIVER_EMAIL`에 설정합니다. 인증된 Gmail 계정에서 수신 주소로 발송합니다. 토큰과 Service Role Key는 서버에서만 보관하세요.
-5. 백엔드를 재시작하고 관리자 토큰으로 `POST /api/admin/contents`에 `{"tmdb_id":550,"type":"movie"}`처럼 요청해 등록합니다. 응답의 `integrations`와 Supabase `integration_logs`에서 각 연동의 성공·실패·설정 누락을 확인합니다. 등록 요청(`/api/content-requests`)은 검토 대기이며 실제 등록이 아니므로 알림을 보내지 않습니다.
+4. 백엔드를 재시작하고 관리자 토큰으로 `POST /api/admin/contents`에 `{"tmdb_id":550,"type":"movie"}`처럼 요청해 등록합니다. 응답의 `integrations`와 Supabase `integration_logs`에서 각 연동의 성공·실패·설정 누락을 확인합니다.
 
-연동 실패는 작품 저장을 되돌리지 않습니다. 자동 재시도는 제공하지 않으며, 노션은 위 일괄 명령으로 다시 동기화할 수 있습니다. Gmail 실패는 로그를 확인한 뒤 별도로 처리해야 합니다. `.env.local`은 백엔드 폴더에서 서버를 실행할 때 읽힙니다.
+연동 실패는 작품 저장을 되돌리지 않습니다. 자동 재시도는 제공하지 않으며, 노션은 위 일괄 명령으로 다시 동기화할 수 있습니다. `.env.local`은 백엔드 폴더에서 서버를 실행할 때 읽힙니다.
 
-## 최신 작품과 알림
+## 최신 작품
 
-메인의 최신 영화·드라마는 TMDB의 전 세계 공개일·첫 방송일 내림차순 상위 10편이며, 드라마는 TMDB 드라마 장르를 기준으로 합니다. 향후 공개작은 제외합니다. 서버는 15분마다 목록을 확인하며, 처음 시작할 때의 20편은 알림 없이 기준으로 저장합니다. 이후 목록에 처음 등장한 작품은 한 통의 이메일로 묶어 보냅니다. 순위에 들어오지 않은 작품 전체를 감시하는 기능은 아닙니다. 서버가 꺼져 있을 때는 확인하지 못하며 재시작 시 최신 상위 10편만 비교합니다. 단일 서버 실행을 전제로 하며 발송 직후 상태 기록에 실패하면 다음 확인에서 중복 메일이 생길 수 있습니다. 알림 기준은 Supabase `integration_logs`에 저장하며 기존 작품 등록 알림과 별개입니다.
+메인의 최신 영화·드라마는 TMDB의 전 세계 공개일·첫 방송일 내림차순 상위 10편이며, 드라마는 TMDB 드라마 장르를 기준으로 합니다. 향후 공개작은 제외합니다. 새 작품 알림 메일 기능은 제공하지 않습니다.
 
 ## 최신 목록 데이터 동기화
 

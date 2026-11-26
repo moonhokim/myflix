@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
 import { sampleContents } from './data.js';
 import { startLatestSync } from './latest-sync.js';
-import { fetchTmdbDetails, fetchPopular, fetchLatest, sendLatestEmail, fetchPopularGenres, fetchWatchProviders, fetchTrailer, searchTmdb, sendRegistrationEmail, syncNotion } from './services.js';
+import { fetchTmdbDetails, fetchPopular, fetchLatest, fetchPopularGenres, fetchWatchProviders, fetchTrailer, searchTmdb, syncNotion } from './services.js';
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -132,42 +132,12 @@ app.get('/api/latest', async (req, res, next) => {
     res.json({ data: { movies, tv } });
   } catch (error) { next(error); }
 });
-let checkingLatest = false;
-async function checkLatestUpdates() {
-  if (!supabase || checkingLatest) return;
-  checkingLatest = true;
-  try {
-    const latest = await getLatest();
-    const items = [...latest.movies.slice(0, 10), ...latest.tv.slice(0, 10)];
-    if (latest.movies.length < 10 || latest.tv.length < 10) throw new Error('Incomplete latest feed');
-    const result = await supabase.from('integration_logs').select('id,error_message').eq('service', 'tmdb').eq('operation', 'latest_snapshot').order('id', { ascending: false }).limit(1).maybeSingle();
-    if (result.error) throw result.error;
-    const ids = items.map((item) => item.id);
-    if (!result.data) {
-      const initial = await supabase.from('integration_logs').insert({ service: 'tmdb', operation: 'latest_snapshot', status: 'initialized', error_message: JSON.stringify(ids) });
-      if (initial.error) throw initial.error;
-      return;
-    }
-    const seen = JSON.parse(result.data.error_message);
-    if (!Array.isArray(seen)) throw new Error('Invalid latest snapshot');
-    const newItems = items.filter((item) => !seen.includes(item.id));
-    if (!newItems.length) return;
-    const sent = await sendLatestEmail(newItems);
-    if (!sent.sent) throw new Error('Gmail is not configured');
-    const next = [...new Set([...ids, ...seen])].slice(0, 1000);
-    const updated = await supabase.from('integration_logs').update({ status: 'success', error_message: JSON.stringify(next) }).eq('id', result.data.id);
-    if (updated.error) throw updated.error;
-  } catch (error) { console.error('Latest updates failed:', error.message); }
-  finally { checkingLatest = false; }
-}
 // Vercel serverless cannot run timers: there the jobs are triggered by Vercel Cron via /api/cron/latest.
 const serverless = Boolean(process.env.VERCEL);
 const runLatestSync = startLatestSync(supabase, getLatest, { schedule: !serverless });
-if (supabase && !serverless) { checkLatestUpdates(); setInterval(checkLatestUpdates, 15 * 60 * 1000).unref(); }
 app.get('/api/cron/latest', async (req, res) => {
   if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized' });
   if (!supabase) return res.json({ skipped: true });
-  await checkLatestUpdates();
   await runLatestSync();
   res.json({ ok: true });
 });
@@ -381,7 +351,7 @@ app.post('/api/admin/contents', requireUser, async (req, res, next) => {
       memory.contents.push(saved);
     }
     const integrations = {};
-    for (const [service, action] of [['notion', syncNotion], ['gmail', sendRegistrationEmail]]) {
+    for (const [service, action] of [['notion', syncNotion]]) {
       let errorMessage = null;
       try {
         const result = await action(saved);

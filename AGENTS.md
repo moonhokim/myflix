@@ -24,4 +24,4 @@ Use `node:test` and `node:assert/strict`; name backend tests `*.test.js`. Mock e
 Git history is unavailable in this checkout, so existing commit conventions cannot be confirmed. Use concise imperative subjects, for example `Fix regional provider filtering`. Keep changes focused. PRs should explain behavior, link relevant issues, list verification commands and results, and include screenshots for UI changes. Document configuration or schema changes.
 
 ## Security & Configuration
-Keep `.env.local` and credentials out of commits. Never expose Supabase service-role, TMDB, Notion, or Gmail secrets through `NEXT_PUBLIC_` variables. Preserve server-side authorization and database RLS. Verify sample-data fallback behavior when changing integrations.
+Keep `.env.local` and credentials out of commits. Never expose Supabase service-role, TMDB, or Notion secrets through `NEXT_PUBLIC_` variables. Preserve server-side authorization and database RLS. Verify sample-data fallback behavior when changing integrations.

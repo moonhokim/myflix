@@ -1,5 +1,3 @@
-import { google } from 'googleapis';
-
 export async function searchTmdb(query, type, language = 'ko-KR') {
   if (!process.env.TMDB_API_KEY) return null;
   const url = new URL(`https://api.themoviedb.org/3/search/${type}`);
@@ -50,18 +48,6 @@ export async function fetchLatest(type, page = 1, language = 'ko-KR') {
   if (!response.ok) throw new Error(`TMDB latest failed: ${response.status}`);
   const data = await response.json();
   return data.results.slice(0, 20).map((item) => ({ id: `tmdb-${type}-${item.id}`, tmdb_id: item.id, type, title: item.title || item.name, original_title: item.original_title || item.original_name, release_date: item.release_date || item.first_air_date || null, rating: item.vote_average || 0, poster_url: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null }));
-}
-
-export async function sendLatestEmail(items) {
-  if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_RECEIVER_EMAIL) return { skipped: true };
-  const auth = new google.auth.OAuth2(process.env.GMAIL_CLIENT_ID, process.env.GMAIL_CLIENT_SECRET);
-  auth.setCredentials({ refresh_token: process.env.GMAIL_REFRESH_TOKEN });
-  const gmail = google.gmail({ version: 'v1', auth });
-  const body = ['최신 작품 목록에 새로 추가된 작품입니다.', '', ...items.map((item) => `${item.type === 'tv' ? '드라마' : '영화'} · ${item.title} (${item.release_date || '날짜 미상'})`), '', 'Myflix에서 상세 정보를 확인하세요.'].join('\n');
-  const subject = Buffer.from('Myflix 최신 작품 업데이트').toString('base64');
-  const raw = Buffer.from(`To: ${process.env.GMAIL_RECEIVER_EMAIL}\r\nSubject: =?UTF-8?B?${subject}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(body).toString('base64')}`).toString('base64url');
-  await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
-  return { sent: true };
 }
 
 export async function fetchPopularGenres(genreId, page = 1, language = 'ko-KR') {
@@ -166,16 +152,5 @@ export async function syncNotion(content) {
   });
   if (!response.ok) throw new Error(`Notion request failed: ${response.status}`);
   return { synced: true };
-}
-
-export async function sendRegistrationEmail(content) {
-  if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_RECEIVER_EMAIL) return { skipped: true };
-  const auth = new google.auth.OAuth2(process.env.GMAIL_CLIENT_ID, process.env.GMAIL_CLIENT_SECRET);
-  auth.setCredentials({ refresh_token: process.env.GMAIL_REFRESH_TOKEN });
-  const gmail = google.gmail({ version: 'v1', auth });
-  const body = [`제목: ${content.title}`, `장르: ${(content.genres || []).join(', ')}`, `줄거리: ${content.overview}`, `등록일: ${new Date().toLocaleDateString('ko-KR')}`].join('\n');
-  const raw = Buffer.from(`To: ${process.env.GMAIL_RECEIVER_EMAIL}\r\nSubject: =?UTF-8?B?${Buffer.from('Myflix 콘텐츠 등록 알림').toString('base64')}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(body).toString('base64')}`).toString('base64url');
-  await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
-  return { sent: true };
 }
 
