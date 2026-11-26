@@ -1,0 +1,70 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useLanguage } from '../components/LanguageProvider';
+
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+
+function Ranking({ title, type, locale }) {
+  const { t } = useLanguage();
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [nextPage, setNextPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!loading) return;
+    const controller = new AbortController();
+    fetch(`${API}/api/free-watch?type=${type}&page=${page}&language=${locale}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Free watch lookup failed');
+        return response.json();
+      })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setItems((previous) => [...new Map([...previous, ...data.items].map((item) => [item.id, item])).values()]);
+        setNextPage(data.nextPage);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setError(true);
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [type, page, loading, locale]);
+
+  function loadMore() {
+    setError(false);
+    setPage(nextPage);
+    setLoading(true);
+  }
+
+  return <section className="row-section">
+    <h2>{title}</h2>
+    {items.length ? <ol className="search-grid">{items.map((item, index) => (
+      <li key={item.id}><Link className="card" href={`/contents/${item.id}`}>
+        {item.poster_url ? <img src={item.poster_url} alt="" loading="lazy" />
+          : <div className="card-placeholder">{t("포스터 없음")}</div>}
+        <div className="card-info"><strong>{index + 1}위 · {item.title}</strong></div>
+      </Link></li>
+    ))}</ol> : !loading && !error && <p className="muted">{t("현재 확인된 작품이 없습니다.")}</p>}
+    {error && <p role="alert" className="notice">{t("무료 시청 추천을 불러오지 못했습니다.")}</p>}
+    {loading && <p role="status" className="muted">불러오는 중입니다.</p>}
+    {nextPage && !loading && <button className="button secondary" onClick={loadMore}>
+      {error ? t('다시 시도') : `${title} · ${t('더보기')}`}
+    </button>}
+  </section>;
+}
+
+export default function FreeWatch() {
+  const { locale, t } = useLanguage();
+  return <main className="search-page">
+    <h1>{t('무료시청 인기 순위')}</h1>
+    <p className="muted">{t("한국의 무료·광고 포함 무료 작품을 TMDB 인기순으로 추천합니다. 시청 정보 제공: JustWatch · TMDB")}</p>
+    <Ranking key={`movie-${locale}`} locale={locale} title={t("영화")} type="movie" />
+    <Ranking key={`tv-${locale}`} locale={locale} title={t("시리즈")} type="tv" />
+  </main>;
+}

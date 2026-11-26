@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env.local
+*.log
+
+.next-dev/
+
+.playwright-mcp/
+.vercel/
+next.js/
+server,js
+*.log
