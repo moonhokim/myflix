@@ -64,6 +64,8 @@ const translations = {
   "댓글": ["Comment","コメント","评论"],
   "글보기": ["View post","投稿を見る","查看全文"],
   "닫기": ["Close","閉じる","关闭"],
+  "오른쪽 위의 로그인 버튼으로 로그인해 주세요.": ["Please sign in with the button at the top right.","右上のログインボタンからログインしてください。","请使用右上角的登录按钮登录。"],
+  "작품 등록은 오른쪽 위에서 관리자 계정으로 로그인한 뒤 가능합니다.": ["Adding titles requires signing in with an admin account at the top right.","作品の登録は右上から管理者アカウントでログインすると可能です。","添加作品需要在右上角使用管理员账号登录。"],
   "커뮤니티": ["Community","コミュニティ","社区"],
   "댓글 모아보기": ["All comments","コメント一覧","评论汇总"],
   "요청글": ["Requests","リクエスト","求片"],

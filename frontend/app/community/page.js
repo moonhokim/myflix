@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '../components/LanguageProvider';
-import Login, { getToken } from '../components/Login';
+import { useToken } from '../components/Login';
 import { peek, remember, usePersistedState, useScrollRestore } from '../page-memory';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -12,7 +12,7 @@ const isLong = (text) => text.length > 40 || text.includes('\n');
 
 export default function Community() {
   const { t } = useLanguage();
-  const [token, setToken] = useState('');
+  const [token, setToken] = useToken();
   const [isAdmin, setIsAdmin] = useState(false);
   const [tab, setTab] = usePersistedState('community:tab', 'all');
   const [items, setItems] = usePersistedState('community:items', []);
@@ -26,7 +26,6 @@ export default function Community() {
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(null);
   const [editingComment, setEditingComment] = useState(null);
-  useEffect(() => { setToken(getToken()); }, []);
   useEffect(() => {
     if (!token) { setIsAdmin(false); return; }
     fetch(`${API}/api/me`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.ok ? r.json() : null).then((r) => setIsAdmin(Boolean(r?.is_admin))).catch(() => setIsAdmin(false));
@@ -79,7 +78,7 @@ export default function Community() {
       setItems((prev) => [...prev, ...r.items]); setPage(next); setHasMore(r.more);
     } catch (e) { setMessage(e.message); } finally { setLoading(false); }
   }
-  function expire() { sessionStorage.removeItem('myflix_token'); setToken(''); throw new Error('로그인이 만료되었습니다. 다시 로그인해 주세요.'); }
+  function expire() { sessionStorage.removeItem('myflix_token'); window.dispatchEvent(new Event('myflix-auth')); setToken(''); throw new Error('로그인이 만료되었습니다. 다시 로그인해 주세요.'); }
 
   async function submit(event) {
     event.preventDefault(); setBusy(true); setMessage('');
@@ -146,7 +145,7 @@ export default function Community() {
     <div className="community-tabs" role="tablist">
       {[['all', '전체 글'], ...Object.entries(KINDS), ['comments', '댓글 모아보기']].map(([key, label]) => <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{t(label)}</button>)}
     </div>
-    {!token ? <Login onLogin={setToken} /> : <form className="community-form" onSubmit={submit}>
+    {!token ? <p className="muted">{t("오른쪽 위의 로그인 버튼으로 로그인해 주세요.")}</p> : <form className="community-form" onSubmit={submit}>
       <h2>{editingId ? t('수정') : t('글쓰기')}</h2>
       <select aria-label={t('유형')} value={form.kind} onChange={update('kind')}>{Object.entries(KINDS).filter(([key]) => key !== 'notice' || isAdmin).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select>
       <input aria-label={t('작품명(선택)')} placeholder={t('작품명(선택)')} maxLength={100} value={form.work_title} onChange={update('work_title')} />

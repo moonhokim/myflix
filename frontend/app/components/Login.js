@@ -1,8 +1,19 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLanguage } from './LanguageProvider';
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 export const getToken = () => typeof window === 'undefined' ? '' : sessionStorage.getItem('myflix_token') || '';
+// Token shared by every page; stays in sync with the login panel in the header.
+export function useToken() {
+  const [token, setToken] = useState('');
+  useEffect(() => {
+    const sync = () => { try { setToken(getToken()); } catch { setToken(''); } };
+    sync();
+    window.addEventListener('myflix-auth', sync);
+    return () => window.removeEventListener('myflix-auth', sync);
+  }, []);
+  return [token, setToken];
+}
 export default function Login({ onLogin }) {
   const { t } = useLanguage();
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false); const [signup, setSignup] = useState(false);

@@ -3,11 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '../components/LanguageProvider';
 import { usePersistedState, useScrollRestore } from '../page-memory';
+import { useToken } from '../components/Login';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export default function Requests() { const { locale, t } = useLanguage();
-  const [token, setToken] = useState('');
+  const [token, setToken] = useToken();
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!token) { setIsAdmin(false); return; }
+    fetch(`${API}/api/me`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.ok ? r.json() : null).then((r) => setIsAdmin(Boolean(r?.is_admin))).catch(() => setIsAdmin(false));
+  }, [token]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
@@ -47,16 +53,6 @@ export default function Requests() { const { locale, t } = useLanguage();
     } finally {
       if (version === searchVersion.current) setLoading(false);
     }
-  }
-  async function login(event) {
-    event.preventDefault(); setLoggingIn(true); setMessage('');
-    try {
-      const response = await fetch(`${API}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || '로그인할 수 없습니다.');
-      sessionStorage.setItem('myflix_token', result.access_token); setToken(result.access_token); setPassword(''); setMessage('관리자로 로그인했습니다.');
-    } catch (error) { setMessage(error.message || '로그인 중 오류가 발생했습니다.'); }
-    finally { setLoggingIn(false); }
   }
   async function request(item) {
     setSubmitting(item.tmdb_id); setMessage('');
@@ -99,10 +95,8 @@ export default function Requests() { const { locale, t } = useLanguage();
         {item.poster_url ? <img src={item.poster_url} alt="" /> : <div className="request-poster-placeholder" aria-hidden="true">{t("포스터 없음")}</div>}
         <div className="request-result-info"><strong>{item.title}</strong><span>{item.original_title && item.original_title !== item.title ? `${item.original_title} · ` : ''}{item.release_date?.slice(0, 4) || '연도 미상'}</span></div>
         <Link className="button secondary" href={`/contents/tmdb-${item.type}-${item.tmdb_id}`}>{t("상세 보기")}</Link>
-        {token && <button className="button" type="button" disabled={!token || submitting !== null} onClick={() => request(item)}>{submitting === item.tmdb_id ? '등록 중...' : '등록하기'}</button>}
+        {isAdmin && <button className="button" type="button" disabled={submitting !== null} onClick={() => request(item)}>{submitting === item.tmdb_id ? '등록 중...' : '등록하기'}</button>}
       </li>)}</ul></div>}
-      {!token && <details><summary>{t("관리자 작품 등록")}</summary>
-<form onSubmit={login} className="admin-login"><p>작품을 등록하려면 관리자 계정으로 로그인해 주세요.</p><input type="email" required autoComplete="username" placeholder="관리자 이메일" aria-label="관리자 이메일" value={email} onChange={(event) => setEmail(event.target.value)} /><input type="password" required autoComplete="current-password" placeholder="비밀번호" aria-label="비밀번호" value={password} onChange={(event) => setPassword(event.target.value)} /><button className="button" disabled={loggingIn}>{loggingIn ? '로그인 중...' : '관리자 로그인'}</button></form>
-      </details>}
+      {!isAdmin && <p className="muted">{t("작품 등록은 오른쪽 위에서 관리자 계정으로 로그인한 뒤 가능합니다.")}</p>}
     </div></main>;
 }
