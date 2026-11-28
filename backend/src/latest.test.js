@@ -18,6 +18,7 @@ test('latest feed asks TMDB only for rated titles, newest first, 20 per page', a
     assert.equal(url.pathname, `/3/discover/${type}`);
     assert.equal(url.searchParams.get('sort_by'), type === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc');
     assert.equal(url.searchParams.get('vote_count.gte'), '1');
+    assert.equal(url.searchParams.get('vote_average.gte'), '0.1');
     assert.equal(url.searchParams.get('page'), '2');
     assert.equal(items.length, 20);
   }

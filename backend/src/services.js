@@ -45,6 +45,7 @@ export async function fetchLatest(type, page = 1, language = 'ko-KR') {
   params.set(type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte', today);
   // The home page hides unrated titles; brand-new releases usually have no votes yet, so request only rated ones to fill all 20 slots.
   params.set('vote_count.gte', '1');
+  params.set('vote_average.gte', '0.1');
   if (type === 'tv') params.set('with_genres', '18');
   const response = await fetch(`https://api.themoviedb.org/3/discover/${type}?${params}`);
   if (!response.ok) throw new Error(`TMDB latest failed: ${response.status}`);

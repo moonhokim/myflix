@@ -11,3 +11,6 @@ out/
 next.js/
 server,js
 *.log
+
+# Claude Code personal settings
+.claude/settings.local.json
