@@ -12,7 +12,7 @@ Run commands from the specified package directory; there is no root package scri
 - In both `frontend/` and `backend/`, run `npm install` and copy `.env.local.example` to `.env.local` before local setup.
 - Frontend: `npm run dev` starts Next.js at `http://localhost:3000`; `npm run build` creates the production build; `npm start` serves that build.
 - Backend: `npm run dev` starts the API with Node watch mode at `http://localhost:4000`; `npm start` runs without watching.
-- Backend: `node --test src/free-watch.test.js src/watch-providers.test.js` runs the existing automated tests.
+- Backend: `node --test src/free-watch.test.js src/watch-providers.test.js src/latest.test.js` runs the existing automated tests.
 
 ## Coding Style & Naming Conventions
 Follow adjacent JavaScript: two-space indentation, semicolons, single-quoted strings, and ES module imports. Use PascalCase for React component files, camelCase for functions and variables, and descriptive kebab-case for backend modules. Preserve Next.js filenames such as `page.js` and `layout.js`. Styling uses global CSS and Tailwind configuration. No formatter or lint script is configured.

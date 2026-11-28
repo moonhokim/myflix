@@ -45,13 +45,16 @@ function Ranking({ title, type, locale }) {
     setLoading(true);
   }
 
+  // Highest rating first; a newer release breaks ties.
+  const sorted = [...items].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || ''));
+
   return <section className="row-section">
     <h2>{title}</h2>
-    {items.length ? <ol className="search-grid">{items.map((item, index) => (
+    {sorted.length ? <ol className="search-grid">{sorted.map((item) => (
       <li key={item.id}><Link className="card" href={`/contents/${item.id}`}>
         {item.poster_url ? <img src={item.poster_url} alt="" loading="lazy" />
           : <div className="card-placeholder">{t("포스터 없음")}</div>}
-        <div className="card-info"><strong>{index + 1}위 · {item.title}</strong></div>
+        <div className="card-info"><strong>{item.title}</strong><span>★ {Number(item.rating || 0).toFixed(1)}</span></div>
       </Link></li>
     ))}</ol> : !loading && !error && <p className="muted">{t("현재 확인된 작품이 없습니다.")}</p>}
     {error && <p role="alert" className="notice">{t("무료 시청 추천을 불러오지 못했습니다.")}</p>}
@@ -65,8 +68,8 @@ function Ranking({ title, type, locale }) {
 export default function FreeWatch() {
   const { locale, t } = useLanguage();
   return <main className="search-page">
-    <h1>{t('무료시청 인기 순위')}</h1>
-    <p className="muted">{t("한국의 무료·광고 포함 무료 작품을 TMDB 인기순으로 추천합니다. 시청 정보 제공: JustWatch · TMDB")}</p>
+    <h1>{t('무료시청 별점순 추천')}</h1>
+    <p className="muted">{t("한국의 무료·광고 포함 무료 인기 작품을 TMDB 별점순으로 추천합니다. 시청 정보 제공: JustWatch · TMDB")}</p>
     <Ranking key={`movie-${locale}`} locale={locale} title={t("영화")} type="movie" />
     <Ranking key={`tv-${locale}`} locale={locale} title={t("시리즈")} type="tv" />
   </main>;

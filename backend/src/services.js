@@ -43,6 +43,8 @@ export async function fetchLatest(type, page = 1, language = 'ko-KR') {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const params = new URLSearchParams({ api_key: process.env.TMDB_API_KEY, language, include_adult: 'false', page: String(page), sort_by: type === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc' });
   params.set(type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte', today);
+  // The home page hides unrated titles; brand-new releases usually have no votes yet, so request only rated ones to fill all 20 slots.
+  params.set('vote_count.gte', '1');
   if (type === 'tv') params.set('with_genres', '18');
   const response = await fetch(`https://api.themoviedb.org/3/discover/${type}?${params}`);
   if (!response.ok) throw new Error(`TMDB latest failed: ${response.status}`);
