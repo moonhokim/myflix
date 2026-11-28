@@ -13,6 +13,7 @@ No root package; run from `backend/` or `frontend/`.
 - All backend tests: `node --test src/free-watch.test.js src/watch-providers.test.js src/latest.test.js`
 - Single test file: `node --test src/free-watch.test.js`; by name: `node --test --test-name-pattern="<substr>" src/free-watch.test.js`
 - Seed/sync scripts (from `backend/`): `node src/seed.js seed` (load `data.js` samples into Supabase), `node src/seed.js notion` (push Supabase contents to Notion).
+- Deploy: pushing to `main` auto-deploys both Vercel projects via the Git integration — `myflix100` (Root Directory `frontend`) and `myflix-api` (Root Directory `backend`); other branches get preview deployments. Env vars live in Vercel, not in local `.env.local` files.
 - No lint/format tooling and no frontend tests; verify UI changes with `npm run build` and manual route checks in all four languages.
 
 Stray files at the repo root (`next.js/`, `server,js`, `*.log`, `.playwright-mcp/`) are artifacts, not source.
