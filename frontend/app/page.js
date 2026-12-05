@@ -48,7 +48,8 @@ function Section({ title, items, t, matches, section, genre, locale }) {
   // Latest rows: newest release first. Every other row: highest rating first (newer release breaks ties).
   const byDate = (a, b) => (b.release_date || '').localeCompare(a.release_date || '');
   const order = section.startsWith('latest-') ? byDate : (a, b) => Number(b.rating) - Number(a.rating) || byDate(a, b);
-  const visible = [...new Map([...items, ...extra].map((item) => [item.id, item])).values()].filter(matches).sort(order);
+  // Sort the first batch here and each 더보기 batch when it arrives, so new items are appended below instead of reshuffling the row.
+  const visible = [...new Map([...[...items].sort(order), ...extra].map((item) => [item.id, item])).values()].filter(matches);
 
   async function loadMore() {
     setLoading(true);
@@ -60,7 +61,7 @@ function Section({ title, items, t, matches, section, genre, locale }) {
       const response = await fetch(`${API}${path}`);
       if (!response.ok) throw new Error('Could not load more');
       const { data } = await response.json();
-      setExtra((previous) => [...previous, ...data]);
+      setExtra((previous) => [...previous, ...[...data].sort(order)]);
       setFinished(data.length < 20 || page >= 500);
       setPage(page + 1);
     } catch {

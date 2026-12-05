@@ -7,6 +7,9 @@ import { peek, usePersistedState, useScrollRestore } from '../page-memory';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
+// Highest rating first; a newer release breaks ties.
+const byRating = (a, b) => Number(b.rating || 0) - Number(a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || '');
+
 function Ranking({ title, type, locale }) {
   const { t } = useLanguage();
   const k = `free-watch:${type}:${locale}`;
@@ -27,7 +30,9 @@ function Ranking({ title, type, locale }) {
       })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
-        setItems((previous) => [...new Map([...previous, ...data.items].map((item) => [item.id, item])).values()]);
+        // Sort only the newly loaded page and append it, so 더보기 adds items below the existing list instead of reshuffling it.
+        const fresh = [...data.items].sort(byRating);
+        setItems((previous) => [...new Map([...previous, ...fresh].map((item) => [item.id, item])).values()]);
         setNextPage(data.nextPage);
         setLoading(false);
       })
@@ -45,12 +50,9 @@ function Ranking({ title, type, locale }) {
     setLoading(true);
   }
 
-  // Highest rating first; a newer release breaks ties.
-  const sorted = [...items].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || ''));
-
   return <section className="row-section">
     <h2>{title}</h2>
-    {sorted.length ? <ol className="search-grid">{sorted.map((item) => (
+    {items.length ? <ol className="search-grid">{items.map((item) => (
       <li key={item.id}><Link className="card" href={`/contents/${item.id}`}>
         {item.poster_url ? <img src={item.poster_url} alt="" loading="lazy" />
           : <div className="card-placeholder">{t("포스터 없음")}</div>}
